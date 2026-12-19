@@ -1,0 +1,13 @@
+
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+.git/
+.github/
+.ipynb_checkpoints/
+notebooks/
+data/
+reports/
+dataset_proyecto.csv
+*.log
