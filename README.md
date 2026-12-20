@@ -1,211 +1,222 @@
-# Detección de transacciones fraudulentas con Machine Learning
+# Detección de transacciones fraudulentas con Machine Learning y MLOps
 
 ## 1. Descripción del proyecto
 
-Este proyecto desarrolla una solución de Machine Learning para identificar transacciones financieras fraudulentas mediante un modelo de clasificación basado en XGBoost. Se utiliza un conjunto de datos de aproximadamente 6,36 millones de transacciones, con el propósito de entrenar, optimizar y evaluar modelos sobre periodos temporales independientes.
+Este proyecto desarrolla una solución de Machine Learning para
+identificar transacciones financieras fraudulentas mediante
+clasificación supervisada con XGBoost. Se inició durante el Curso III y
+se amplió durante el Curso IV de Machine Learning Engineering con
+componentes de MLOps.
 
-La solución integra un flujo de trabajo de Machine Learning con componentes de ingeniería y despliegue: preprocesamiento, entrenamiento, evaluación, seguimiento de experimentos con MLflow, desarrollo de una API REST con FastAPI, contenerización mediante Docker y despliegue en Render.
-
-Asimismo, se incorporan mecanismos de monitorización retrospectiva del modelo y métricas de funcionamiento de la API mediante Prometheus Client.
+La solución integra preprocesamiento, entrenamiento, optimización,
+evaluación temporal, interpretabilidad, seguimiento con MLflow,
+monitorización retrospectiva, API con FastAPI, Docker, despliegue en
+Render y exposición de métricas mediante Prometheus.
 
 ## 2. Objetivos
 
-- Desarrollar un modelo de clasificación para detectar transacciones financieras fraudulentas.
-- Optimizar los hiperparámetros mediante RandomizedSearchCV.
-- Evaluar el rendimiento con métricas apropiadas para conjuntos de datos desbalanceados.
-- Interpretar la importancia de las variables predictoras.
-- Analizar cambios en la distribución de los datos y en la prevalencia del fraude.
-- Registrar experimentos, métricas y artefactos mediante MLflow.
-- Implementar una API REST para realizar predicciones sobre nuevas transacciones.
-- Contenerizar la aplicación mediante Docker.
-- Desplegar el servicio de predicción en una plataforma cloud.
-- Exponer métricas de solicitudes y tiempos de respuesta para facilitar la monitorización de la aplicación.
+-   Detectar transacciones financieras fraudulentas mediante
+    clasificación.
+-   Optimizar hiperparámetros con RandomizedSearchCV.
+-   Evaluar el modelo con métricas apropiadas para clases
+    desbalanceadas.
+-   Analizar la importancia de las variables.
+-   Comparar distribuciones y prevalencia de fraude.
+-   Registrar experimentos y artefactos con MLflow.
+-   Desarrollar y desplegar una API de inferencia.
+-   Instrumentar métricas de aplicación.
 
 ## 3. Fuente de datos
 
-El conjunto de datos se obtuvo de Kaggle:
+Fuente: [Kaggle -
+PaySim](https://www.kaggle.com/datasets/charlesbeauchamp/ps-20174392719-1491204439457-logcsv?resource=download)
 
-[Conjunto de datos de transacciones financieras para detección de fraude](https://www.kaggle.com/datasets/charlesbeauchamp/ps-20174392719-1491204439457-logcsv?resource=download)
+-   Archivo: `dataset_proyecto.csv`
+-   Registros: 6.362.620 transacciones.
+-   Variables: 11.
+-   Variable objetivo: `isFraud`.
 
-- **Archivo:** `dataset_proyecto.csv`
-- **Registros:** 6.362.620 transacciones.
-- **Variables:** 11.
-- **Variable objetivo:** `isFraud`.
+El conjunto presenta un fuerte desbalance entre transacciones legítimas
+y fraudulentas.
 
-La variable objetivo identifica si una transacción es fraudulenta. El conjunto presenta un fuerte desbalance entre transacciones legítimas y fraudulentas.
+## 4. Flujo de trabajo
 
-## 4. Problema de Machine Learning
+![Flujo de trabajo del proyecto](reports/flujo_trabajo.png)
 
-El problema se plantea como una tarea de aprendizaje supervisado de clasificación binaria.
+### 4.1. Desarrollo del modelo
 
-El modelo recibe información de una transacción financiera y estima si corresponde a una operación legítima o fraudulenta.
+1.  Preprocesamiento y transformación de variables.
+2.  Entrenamiento del modelo original y optimización de hiperparámetros.
+3.  Evaluación temporal de los modelos.
+4.  Interpretabilidad mediante importancia de variables.
+5.  Monitorización retrospectiva de distribuciones y prevalencia.
+6.  Registro de experimentos y artefactos con MLflow.
 
-| Elemento | Descripción |
-|---|---|
-| Tipo de aprendizaje | Supervisado |
-| Tipo de problema | Clasificación binaria |
-| Variable objetivo | `isFraud` |
-| Clase 0 | Transacción legítima |
-| Clase 1 | Transacción fraudulenta |
-| Modelo principal | XGBoost |
-| Métrica de selección | Average Precision |
+### 4.2. Despliegue
 
-## 5. Flujo de trabajo y arquitectura
+1.  Selección del modelo y preprocesador.
+2.  Desarrollo de API con FastAPI y validación con Pydantic.
+3.  Instrumentación de métricas con Prometheus Client.
+4.  Construcción de imagen Docker.
+5.  Despliegue en Render.
+6.  Validación de endpoints.
 
-El proyecto contempla dos flujos relacionados: el desarrollo y evaluación del modelo, y la puesta en funcionamiento del servicio de predicción.
+## 5. Estrategia de evaluación temporal
 
-### 5.1. Flujo de Machine Learning
+Los datos se separaron según `step`:
 
-1. Preparación y limpieza de los datos.
-2. Separación temporal de los conjuntos de referencia y producción.
-3. Preprocesamiento de variables numéricas y categóricas.
-4. Entrenamiento del modelo XGBoost original.
-5. Optimización de hiperparámetros mediante RandomizedSearchCV.
-6. Evaluación y comparación de modelos.
-7. Interpretabilidad y análisis de importancia de variables.
-8. Monitorización retrospectiva y registro de experimentos con MLflow.
+-   **Referencia y entrenamiento:** `step <= 400`, 5.787.030
+    transacciones.
+-   **Producción y evaluación:** `step >= 401`, 575.590 transacciones.
 
-### 5.2. Arquitectura de despliegue
+El periodo de producción se mantuvo separado del entrenamiento y de la
+búsqueda de hiperparámetros para evaluar la generalización temporal.
 
-```mermaid
-flowchart TD
-    A[Cliente / Usuario] --> B[API REST - FastAPI]
-    B --> C[Validación de datos - Pydantic]
-    C --> D[Preprocesador - Joblib]
-    D --> E[Modelo XGBoost]
-    E --> F[Predicción y probabilidad de fraude]
-    F --> B
+## 6. Optimización de hiperparámetros
 
-    B --> G[Endpoint /metrics]
-    G --> H[Métricas compatibles con Prometheus]
+Se utilizó RandomizedSearchCV con seis configuraciones, validación
+cruzada estratificada de tres particiones y una muestra de 200.000
+transacciones del periodo de entrenamiento. La métrica de selección fue
+Average Precision.
 
-    I[Repositorio GitHub] --> J[Render]
-    J --> K[Construcción de imagen Docker]
-    K --> B
+Mejores hiperparámetros:
 
-    L[MLflow] --> M[Seguimiento de experimentos y artefactos]
-```
+-   `n_estimators`: 150
+-   `max_depth`: 3
+-   `learning_rate`: 0.1
+-   `min_child_weight`: 5
+-   `subsample`: 1.0
+-   `colsample_bytree`: 1.0
 
-La API recibe los datos de una transacción, valida su estructura, aplica el preprocesamiento correspondiente y utiliza el modelo XGBoost para generar una predicción y una probabilidad estimada de fraude.
+El modelo optimizado se entrenó posteriormente con el conjunto completo
+de referencia.
 
-El despliegue se realiza mediante una imagen Docker construida por Render a partir del repositorio de GitHub.
+## 7. Resultados de evaluación
 
-## 6. Estrategia de evaluación temporal
+Evaluación en el periodo de producción con umbral de clasificación de
+0,5.
 
-Los datos se separaron según la variable temporal `step`:
+  Métrica                        XGBoost original   XGBoost optimizado
+  ---------------------------- ------------------ --------------------
+  Average Precision (PR-AUC)               0,9726               0,9516
+  ROC-AUC                                  0,9998               0,9996
+  Precisión de fraude                      0,5714               0,2796
+  Recall de fraude                         0,9971               0,9997
+  Falsas alarmas                            2.794                9.621
+  Fraudes no detectados                        11                    1
 
-- **Referencia y entrenamiento:** `step <= 400`, con 5.787.030 transacciones.
-- **Producción y evaluación:** `step >= 401`, con 575.590 transacciones.
+El modelo original obtuvo mejor Average Precision y precisión de fraude,
+además de menos falsas alarmas. El optimizado alcanzó un recall
+ligeramente superior, a costa de incrementar las falsas alarmas. Por
+ello, se conserva el modelo original como principal.
 
-El periodo de producción se mantuvo separado del entrenamiento y de la búsqueda de hiperparámetros para evaluar la capacidad de generalización temporal de los modelos.
+## 8. Interpretabilidad
 
-## 7. Optimización de hiperparámetros
+Se analizó la importancia de las variables del modelo XGBoost. Los
+resultados se presentan en `reports/importancia_variables.png`.
 
-Se utilizó RandomizedSearchCV con seis configuraciones, validación cruzada estratificada de tres particiones y una muestra de 200.000 transacciones del periodo de entrenamiento.
+La importancia describe el comportamiento predictivo y no debe
+interpretarse como evidencia de causalidad.
 
-La métrica utilizada para seleccionar la configuración fue Average Precision.
+## 9. Monitorización retrospectiva
 
-Los mejores hiperparámetros encontrados fueron:
+Se realizaron análisis retrospectivos:
 
-- `n_estimators`: 150
-- `max_depth`: 3
-- `learning_rate`: 0.1
-- `min_child_weight`: 5
-- `subsample`: 1.0
-- `colsample_bytree`: 1.0
+-   Distancia de Wasserstein para comparar las distribuciones de seis
+    variables numéricas.
+-   Comparación de prevalencia del fraude.
+-   Evaluación de métricas de clasificación en producción.
 
-El modelo optimizado se entrenó posteriormente con el conjunto completo de referencia.
+La prevalencia aumentó de 0,0774 % en referencia a 0,6491 % en
+producción. Este cambio requiere seguimiento, pero no demuestra por sí
+solo concept drift ni deterioro del modelo.
 
-## 8. Resultados de evaluación
+La monitorización corresponde a un análisis retrospectivo; no es un
+sistema automatizado de monitorización en tiempo real.
 
-Los modelos se evaluaron en el periodo de producción con un umbral de clasificación de 0,5.
+## 10. Seguimiento de experimentos con MLflow
 
-| Métrica | XGBoost original | XGBoost optimizado |
-|---|---:|---:|
-| Average Precision (PR-AUC) | 0,9726 | 0,9516 |
-| ROC-AUC | 0,9998 | 0,9996 |
-| Precisión de fraude | 0,5714 | 0,2796 |
-| Recall de fraude | 0,9971 | 0,9997 |
-| Falsas alarmas | 2.794 | 9.621 |
-| Fraudes no detectados | 11 | 1 |
+Se utilizó MLflow para registrar experimentos del proyecto. El
+experimento principal se denomina `deteccion_fraude`.
 
-El modelo original obtuvo mejores resultados en Average Precision y precisión de fraude, además de generar menos falsas alarmas. El optimizado alcanzó un recall ligeramente superior, a costa de incrementar las falsas alarmas.
+Elementos registrados:
 
-Por estos resultados, se conserva el modelo original como modelo principal del proyecto y como modelo utilizado por la API.
+-   Modelo principal: `xgboost_fraude.joblib`.
+-   Preprocesador: `preprocessor.joblib`.
+-   Modelo optimizado: `xgboost_fraude_optimizado.joblib`.
+-   Métricas: Average Precision, ROC-AUC, precisión, recall, falsas
+    alarmas y fraudes no detectados.
+-   Artefactos: `metricas_produccion.csv`, `data_drift_wasserstein.csv`,
+    `prevalencia_fraude.csv` e `informe_monitorizacion.html`.
 
-## 9. Interpretabilidad
+MLflow se ejecuta localmente y no cuenta con una interfaz pública de
+consulta. La evidencia visual se encuentra en
+`reports/evidencia_mflow_monitorizacion.png`.
 
-Se analizó la importancia de las variables del modelo XGBoost para identificar cuáles contribuyen más a sus predicciones.
+## 11. API de inferencia con FastAPI
 
-Los resultados se presentan en `reports/importancia_variables.png`.
+Se desarrolló una API REST para realizar predicciones sobre nuevas
+transacciones. La API utiliza `xgboost_fraude.joblib` y
+`preprocessor.joblib`, conservando la secuencia de transformación del
+entrenamiento.
 
-La importancia del modelo describe su comportamiento predictivo y no debe interpretarse como evidencia de causalidad.
+### 11.1. Flujo de inferencia
 
-## 10. Monitorización del modelo
+1.  Recepción de la solicitud HTTP.
+2.  Validación de datos mediante Pydantic.
+3.  Conversión a DataFrame de pandas.
+4.  Transformación con el preprocesador.
+5.  Predicción mediante XGBoost.
+6.  Cálculo de probabilidad de fraude.
+7.  Respuesta JSON.
 
-Se realizaron análisis retrospectivos para comparar los periodos de referencia y producción:
+### 11.2. Variables de entrada
 
-- Distancia de Wasserstein para comparar las distribuciones de seis variables numéricas.
-- Comparación de la prevalencia del fraude entre periodos.
-- Evaluación de métricas de clasificación en el periodo de producción.
+La API requiere siete variables:
 
-La prevalencia del fraude aumentó de 0,0774 % en referencia a 0,6491 % en producción. Este cambio constituye una señal que requiere seguimiento, pero no demuestra por sí solo la existencia de concept drift ni un deterioro del modelo.
+  -----------------------------------------------------------------------
+  Variable                Tipo                    Descripción
+  ----------------------- ----------------------- -----------------------
+  `step`                  Integer                 Unidad temporal de la
+                                                  transacción.
 
-La monitorización del modelo implementada en esta etapa corresponde a un análisis retrospectivo y no constituye todavía un sistema automatizado de detección de cambios en tiempo real.
+  `type`                  String                  CASH_IN, CASH_OUT,
+                                                  DEBIT, PAYMENT o
+                                                  TRANSFER.
 
-## 11. Seguimiento de experimentos con MLflow
+  `amount`                Float                   Importe de la
+                                                  transacción.
 
-Se utilizó MLflow para registrar y consultar los experimentos asociados al desarrollo del sistema de detección de transacciones fraudulentas.
+  `oldbalanceOrg`         Float                   Saldo de origen antes
+                                                  de la transacción.
 
-El experimento principal se denomina `deteccion_fraude` e incluye ejecuciones relacionadas con la búsqueda de hiperparámetros, la comparación de modelos, el registro de artefactos y la monitorización.
+  `newbalanceOrig`        Float                   Saldo de origen después
+                                                  de la transacción.
 
-Los elementos registrados incluyen:
+  `oldbalanceDest`        Float                   Saldo de destino antes
+                                                  de la transacción.
 
-- **Modelo principal:** `xgboost_fraude.joblib`.
-- **Preprocesador:** `preprocessor.joblib`.
-- **Modelo optimizado:** `xgboost_fraude_optimizado.joblib`.
-- **Métricas de evaluación:** Average Precision, ROC-AUC, precisión y recall para fraude, falsas alarmas y fraudes no detectados.
-- **Artefactos de monitorización:** `metricas_produccion.csv`, `data_drift_wasserstein.csv`, `prevalencia_fraude.csv` e `informe_monitorizacion.html`.
+  `newbalanceDest`        Float                   Saldo de destino
+                                                  después de la
+                                                  transacción.
+  -----------------------------------------------------------------------
 
-La evidencia de ejecución se obtuvo mediante la interfaz de MLflow, donde se verificaron los experimentos, sus métricas y los artefactos registrados.
+Los valores numéricos deben ser no negativos y `type` debe corresponder
+a una categoría admitida.
 
-La base de datos de seguimiento de MLflow y sus archivos internos se almacenan localmente y no se incluyen directamente en el repositorio. Por tanto, la interfaz local no constituye un enlace público de consulta.
+### 11.3. Endpoints
 
-## 12. API REST para predicción
+  Método   Endpoint     Descripción
+  -------- ------------ ---------------------------------------
+  GET      `/`          Información general de la API.
+  GET      `/health`    Estado del servicio.
+  POST     `/predict`   Predicción de una transacción.
+  GET      `/metrics`   Métricas en formato Prometheus.
+  GET      `/docs`      Documentación interactiva Swagger UI.
 
-Se implementó una API REST utilizando FastAPI para permitir la evaluación de nuevas transacciones mediante solicitudes HTTP.
+### 11.4. Ejemplo de solicitud
 
-La API utiliza el preprocesador y el modelo XGBoost original almacenados en la carpeta `models/`.
-
-### 12.1. Endpoints disponibles
-
-| Método | Endpoint | Descripción |
-|---|---|---|
-| GET | `/` | Información general de la API. |
-| GET | `/health` | Verificación del estado del servicio. |
-| POST | `/predict` | Predicción de una transacción financiera. |
-| GET | `/metrics` | Exposición de métricas de funcionamiento de la API. |
-| GET | `/docs` | Documentación interactiva de la API mediante Swagger UI. |
-
-### 12.2. Diccionario de variables de entrada
-
-El endpoint `/predict` recibe siete variables predictoras:
-
-| Variable | Tipo | Descripción |
-|---|---|---|
-| `step` | Integer | Unidad temporal de la transacción. |
-| `type` | String | Tipo de transacción: CASH_IN, CASH_OUT, DEBIT, PAYMENT o TRANSFER. |
-| `amount` | Float | Importe de la transacción. |
-| `oldbalanceOrg` | Float | Saldo de la cuenta de origen antes de la transacción. |
-| `newbalanceOrig` | Float | Saldo de la cuenta de origen después de la transacción. |
-| `oldbalanceDest` | Float | Saldo de la cuenta de destino antes de la transacción. |
-| `newbalanceDest` | Float | Saldo de la cuenta de destino después de la transacción. |
-
-Las variables categóricas y numéricas son validadas mediante Pydantic antes de aplicar el preprocesamiento.
-
-### 12.3. Ejemplo de solicitud
-
-```json
+``` json
 {
   "step": 401,
   "type": "TRANSFER",
@@ -217,9 +228,9 @@ Las variables categóricas y numéricas son validadas mediante Pydantic antes de
 }
 ```
 
-### 12.4. Ejemplo de respuesta
+### 11.5. Ejemplo de respuesta
 
-```json
+``` json
 {
   "prediction": 0,
   "classification": "Legitimate",
@@ -227,127 +238,113 @@ Las variables categóricas y numéricas son validadas mediante Pydantic antes de
 }
 ```
 
-La respuesta contiene:
+La respuesta incluye la clasificación y la probabilidad estimada de
+fraude. El ejemplo corresponde a una prueba técnica con una transacción
+sintética, no a una evaluación general del modelo en producción.
 
-- `prediction`: clase predicha (0 = legítima; 1 = fraudulenta).
-- `classification`: descripción de la clasificación.
-- `fraud_probability`: probabilidad estimada de que la transacción sea fraudulenta.
+## 12. Métricas de aplicación con Prometheus
 
-El ejemplo corresponde a una prueba técnica con datos sintéticos y no representa una evaluación general del rendimiento del modelo.
+Se incorporó `prometheus-client` para exponer métricas de solicitudes y
+latencia mediante `/metrics`.
 
-### 12.5. Acceso a la API desplegada
+  -------------------------------------------------------------------------------
+  Métrica                         Tipo                    Descripción
+  ------------------------------- ----------------------- -----------------------
+  `api_requests_total`            Counter                 Total de solicitudes
+                                                          por endpoint, método y
+                                                          código de respuesta.
 
-**URL del servicio:**
+  `api_request_latency_seconds`   Histogram               Distribución del tiempo
+                                                          de respuesta.
+  -------------------------------------------------------------------------------
 
-https://fraud-detection-mlops-d5e2.onrender.com
+También se exponen métricas generales del entorno de ejecución de
+Python.
 
-**Documentación interactiva:**
+**Alcance:** se implementó la instrumentación y el endpoint de
+exposición. No se ha desplegado un servidor Prometheus que realice
+scraping ni un dashboard de Grafana.
 
-https://fraud-detection-mlops-d5e2.onrender.com/docs
+## 13. Contenerización y despliegue
 
-**Verificación del servicio:**
+### 13.1. Docker
 
-https://fraud-detection-mlops-d5e2.onrender.com/health
+Se creó un `Dockerfile` basado en `python:3.11-slim`. La imagen incluye
+las dependencias de `requirements-api.txt`, el código de FastAPI, el
+preprocesador y el modelo principal.
 
-**Métricas de la aplicación:**
+El contenedor utiliza Uvicorn y la variable de entorno `PORT` para
+adaptarse al puerto asignado por la plataforma.
 
-https://fraud-detection-mlops-d5e2.onrender.com/metrics
+Se incorporó `.dockerignore` para excluir entornos virtuales, notebooks,
+datos y archivos innecesarios.
 
-## 13. Monitorización de la aplicación con Prometheus
+### 13.2. Despliegue en Render
 
-Se incorporó instrumentación de métricas mediante la biblioteca `prometheus-client`, integrada en la API desarrollada con FastAPI.
+La API se desplegó en Render como servicio web conectado al repositorio
+de GitHub. Render construye la imagen Docker a partir del `Dockerfile`
+de la raíz del repositorio.
 
-El endpoint `/metrics` expone las métricas en un formato compatible con Prometheus, permitiendo consultar información sobre el comportamiento y la actividad del servicio.
+**Servicio desplegado:**
 
-### Métricas implementadas
+[Fraud Detection API](https://fraud-detection-mlops-d5e2.onrender.com)
 
-| Métrica | Tipo | Descripción |
-|---|---|---|
-| `api_requests_total` | Counter | Número acumulado de solicitudes recibidas, clasificadas por método HTTP, endpoint y código de estado. |
-| `api_request_latency_seconds` | Histogram | Distribución de los tiempos de respuesta de los endpoints. |
+Se habilitó el despliegue automático asociado a los cambios de la rama
+`main`.
 
-También se exponen métricas estándar del entorno Python, como información de la plataforma y estadísticas del recolector de basura.
+### 13.3. Validación
 
-### Funcionamiento
+Se realizaron las siguientes pruebas:
 
-1. El cliente realiza una solicitud a la API.
-2. El middleware registra el método HTTP, endpoint y código de respuesta.
-3. Se mide el tiempo de procesamiento de la solicitud.
-4. Los valores se actualizan en los contadores e histogramas.
-5. El endpoint `/metrics` permite consultar las métricas acumuladas.
+-   `/health`: respondió con el estado `healthy`.
+-   `/docs`: documentación Swagger disponible.
+-   `/predict`: solicitud POST con respuesta HTTP 200 y predicción
+    válida.
+-   `/metrics`: exposición de métricas de solicitudes y latencia.
 
-La instrumentación permite disponer de información sobre el volumen de solicitudes y los tiempos de respuesta de la aplicación.
+Enlaces:
 
-**Alcance actual:** las métricas están expuestas desde la API. No se ha configurado un servidor Prometheus externo para su recolección periódica ni un dashboard de visualización en Grafana.
+-   [API desplegada](https://fraud-detection-mlops-d5e2.onrender.com)
+-   [Documentación
+    Swagger](https://fraud-detection-mlops-d5e2.onrender.com/docs)
+-   [Métricas
+    Prometheus](https://fraud-detection-mlops-d5e2.onrender.com/metrics)
 
-## 14. Contenerización y despliegue
+La instancia gratuita de Render puede entrar en estado de inactividad
+cuando no recibe solicitudes. La primera petición después de un periodo
+sin actividad puede presentar una demora adicional.
 
-### 14.1. Docker
+## 14. Control de versiones y despliegue continuo
 
-Se desarrolló un `Dockerfile` para empaquetar la API, sus dependencias y los archivos necesarios para realizar predicciones.
+Se utilizó GitHub para gestionar las versiones del proyecto:
 
-La imagen utiliza Python 3.11 e instala las dependencias definidas en `requirements-api.txt`.
+-   `main`: rama principal con la versión estable.
+-   `development`: rama de trabajo.
+-   Pull Requests: integración y revisión de cambios.
+-   `v1.0.0`: versión inicial publicada mediante una release de GitHub.
 
-Los componentes incluidos en la imagen son:
+Durante el Curso IV se incorporaron los archivos y componentes de
+despliegue sin reemplazar el desarrollo previo.
 
-- Código de la API (`app/api.py`).
-- Preprocesador (`models/preprocessor.joblib`).
-- Modelo XGBoost principal (`models/xgboost_fraude.joblib`).
-- Dependencias para la ejecución del servicio.
+La conexión entre GitHub y Render permite activar una nueva construcción
+y despliegue al incorporar cambios a la rama configurada. Este mecanismo
+proporciona un flujo básico de despliegue continuo.
 
-El contenedor expone el puerto 8000 y ejecuta la aplicación mediante Uvicorn.
+No se cuenta todavía con un pipeline independiente de integración
+continua que ejecute pruebas automatizadas antes del despliegue.
 
-### 14.2. Despliegue en Render
+## 15. Estructura del repositorio
 
-El servicio se desplegó en Render como una aplicación web utilizando el runtime Docker.
-
-El flujo de despliegue es el siguiente:
-
-1. Los archivos del proyecto se almacenan en GitHub.
-2. Render se conecta al repositorio y a la rama principal `main`.
-3. Ante una actualización detectada en el repositorio, se inicia un nuevo despliegue automático.
-4. Render construye la imagen Docker a partir del `Dockerfile`.
-5. Se instala el entorno de ejecución y se inicia FastAPI mediante Uvicorn.
-6. La API queda disponible mediante una URL pública.
-
-**Plataforma:** Render.
-
-**Runtime:** Docker.
-
-**Repositorio:** https://github.com/DilanSA/fraud-detection-mlops
-
-**Servicio desplegado:** https://fraud-detection-mlops-d5e2.onrender.com
-
-El despliegue fue validado mediante los endpoints `/health`, `/docs`, `/predict` y `/metrics`.
-
-### 14.3. Integración y despliegue continuo
-
-Se utiliza la integración de GitHub con Render para detectar cambios en la rama principal y activar nuevos despliegues de la aplicación.
-
-Este mecanismo automatiza la construcción y publicación de nuevas versiones del servicio.
-
-No se ha implementado todavía una canalización independiente de integración continua con pruebas automatizadas mediante GitHub Actions o Jenkins.
-
-## 15. Control de versiones
-
-Se utilizó GitHub para gestionar las versiones del proyecto y organizar la integración de cambios.
-
-- **`main`:** rama principal que contiene la versión estable del proyecto.
-- **`development`:** rama de trabajo para incorporar y revisar modificaciones antes de integrarlas en la rama principal.
-- **Pull Requests:** se utilizaron para integrar cambios entre ramas y mantener un historial de las modificaciones.
-- **Versión `v1.0.0`:** se publicó una versión inicial del proyecto mediante una release de GitHub.
-
-La integración de cambios se realizó mediante Pull Requests entre `main` y `development`, con el objetivo de mantener trazabilidad y separar el desarrollo de la versión estable.
-
-## 16. Estructura del repositorio
-
-```text
+``` text
 fraud-detection-mlops/
 │
 ├── app/
 │   ├── api.py
 │   ├── app.py
 │   ├── requirements.txt
+│   └── README.md
+│
+├── data/
 │   └── README.md
 │
 ├── models/
@@ -357,7 +354,7 @@ fraud-detection-mlops/
 │   └── README.md
 │
 ├── notebooks/
-│   └── Notebooks de análisis y entrenamiento
+│   └── Notebooks de análisis, entrenamiento y monitorización
 │
 ├── reports/
 │   ├── flujo_trabajo.png
@@ -366,69 +363,144 @@ fraud-detection-mlops/
 │   ├── data_drift_wasserstein.csv
 │   ├── prevalencia_fraude.csv
 │   ├── informe_monitorizacion.html
-│   └── Evidencias de ejecución y despliegue
-│
-├── data/
-│   └── Documentación y acceso al conjunto de datos
+│   └── evidencia_mflow_monitorizacion.png
 │
 ├── Dockerfile
 ├── .dockerignore
+├── .gitignore
 ├── requirements.txt
 ├── requirements-api.txt
-├── .gitignore
 └── README.md
 ```
 
-Los archivos de datos originales y los archivos temporales del entorno de desarrollo no se incluyen en la imagen de despliegue.
+Los modelos utilizados por la API se encuentran en `models/`, mientras
+que el código de inferencia está en `app/api.py`. El dashboard de
+Streamlit se conserva en `app/app.py` y permite consultar los resultados
+de la monitorización retrospectiva.
 
-## 17. Tecnologías utilizadas
+## 16. Requisitos y reproducibilidad
 
-| Componente | Tecnología | Función |
-|---|---|---|
-| Lenguaje | Python 3.11 | Desarrollo de la solución. |
-| Procesamiento de datos | pandas, Polars, NumPy | Preparación y transformación de datos. |
-| Machine Learning | scikit-learn, XGBoost | Entrenamiento, optimización y predicción. |
-| Análisis estadístico | SciPy | Comparación de distribuciones. |
-| Visualización | Matplotlib | Gráficos y análisis exploratorio. |
-| Seguimiento de experimentos | MLflow | Registro de experimentos y artefactos. |
-| Serialización | Joblib | Almacenamiento y carga de modelos. |
-| API REST | FastAPI | Servicio de predicción. |
-| Servidor ASGI | Uvicorn | Ejecución de la API. |
-| Validación | Pydantic | Validación de los datos de entrada. |
-| Métricas | Prometheus Client | Instrumentación y exposición de métricas. |
-| Contenerización | Docker | Empaquetado de la aplicación. |
-| Control de versiones | Git y GitHub | Gestión del código fuente. |
-| Despliegue cloud | Render | Publicación del servicio. |
+Para reproducir los análisis se requiere Python y las bibliotecas
+indicadas en `requirements.txt`.
 
-## 18. Limitaciones y trabajo futuro
+Descarga el conjunto de datos desde Kaggle y coloca
+`dataset_proyecto.csv` en el directorio correspondiente. Los notebooks
+deben ejecutarse siguiendo el orden numérico indicado en sus nombres.
 
-A pesar de que se implementó un flujo funcional de predicción y despliegue, se identifican oportunidades de mejora:
+Para ejecutar la API localmente se requiere Python 3.11.
 
-- Incorporar una evaluación del modelo sobre múltiples periodos temporales.
-- Evaluar y ajustar el umbral de clasificación según los costos operativos de las falsas alarmas y los fraudes no detectados.
-- Automatizar la detección de cambios en la distribución de los datos.
-- Configurar un servidor Prometheus para la recolección periódica de métricas.
-- Implementar dashboards de monitorización con Grafana.
-- Incorporar pruebas automatizadas y una canalización CI/CD independiente.
-- Publicar los experimentos de MLflow en un entorno accesible externamente.
-- Evaluar estrategias de actualización y versionado de modelos.
+### Instalación de dependencias
+
+``` bash
+pip install -r requirements-api.txt
+```
+
+### Ejecución local
+
+``` bash
+uvicorn app.api:app --reload
+```
+
+La API estará disponible en `http://127.0.0.1:8000` y la documentación
+en `http://127.0.0.1:8000/docs`.
+
+### Construcción y ejecución con Docker
+
+``` bash
+docker build -t fraud-detection-api .
+docker run -p 8000:8000 fraud-detection-api
+```
+
+## 17. Limitaciones y trabajo futuro
+
+-   La evaluación se realizó sobre un único periodo temporal de
+    producción.
+-   La optimización se realizó sobre una muestra del conjunto de
+    entrenamiento.
+-   El umbral de clasificación se fijó en 0,5.
+-   Los análisis de distribución no constituyen por sí solos una
+    detección concluyente de concept drift.
+-   La monitorización del modelo es retrospectiva y no está automatizada
+    en tiempo real.
+-   MLflow se ejecuta localmente y no cuenta con una interfaz pública.
+-   Prometheus está incorporado mediante la exposición de métricas, pero
+    no se ha desplegado un servidor de scraping ni un dashboard de
+    Grafana.
+-   No se ha implementado un pipeline automatizado de CI/CD con Jenkins
+    o Azure DevOps.
+-   No se ha configurado la publicación de imágenes en DockerHub.
+-   La instancia gratuita de Render puede experimentar demoras después
+    de periodos de inactividad.
+
+Como siguientes mejoras se plantea:
+
+-   Publicar los experimentos y artefactos de MLflow en un entorno
+    accesible externamente.
+-   Incorporar un servidor Prometheus para recopilar las métricas de la
+    API.
+-   Implementar dashboards de Grafana.
+-   Automatizar pruebas de integración y validación del modelo.
+-   Incorporar un pipeline CI/CD con pruebas antes del despliegue.
+-   Implementar mecanismos automatizados para evaluar cambios en los
+    datos y el rendimiento del modelo.
+
+## 18. Tecnologías utilizadas
+
+  Categoría                     Tecnologías
+  ----------------------------- ------------------------------
+  Lenguaje                      Python 3.11
+  Análisis y procesamiento      pandas, Polars, NumPy, SciPy
+  Machine Learning              scikit-learn, XGBoost
+  Visualización                 Matplotlib, Streamlit
+  Seguimiento de experimentos   MLflow
+  Serialización de modelos      Joblib
+  API REST                      FastAPI, Pydantic, Uvicorn
+  Métricas de aplicación        Prometheus Client
+  Contenerización               Docker
+  Despliegue                    Render
+  Control de versiones          Git, GitHub
 
 ## 19. Conclusiones
 
-El proyecto permitió desarrollar una solución de detección de transacciones fraudulentas basada en XGBoost, evaluada mediante una estrategia de separación temporal que permitió comparar el comportamiento de los modelos sobre un periodo independiente.
+El proyecto permitió desarrollar un modelo de Machine Learning para la
+detección de transacciones fraudulentas, evaluando su capacidad de
+generalización mediante una separación temporal entre los datos de
+referencia y producción.
 
-El modelo XGBoost original fue seleccionado como modelo principal debido a su mejor Average Precision y menor cantidad de falsas alarmas frente al modelo optimizado.
+La comparación de modelos permitió identificar que XGBoost original
+ofrecía un mejor equilibrio entre Average Precision, precisión de fraude
+y falsas alarmas, por lo que se mantuvo como modelo principal.
 
-Además del desarrollo del modelo, se implementó una API REST con FastAPI que permite recibir transacciones, validar sus variables de entrada y generar predicciones. La aplicación fue contenerizada mediante Docker y desplegada en Render, donde se verificó el funcionamiento de sus principales endpoints.
+La incorporación de MLflow permitió registrar los experimentos, métricas
+y artefactos asociados al desarrollo del modelo, mientras que los
+análisis retrospectivos facilitaron la identificación de cambios en las
+distribuciones de los datos y en la prevalencia del fraude.
 
-Finalmente, se incorporó instrumentación con Prometheus Client para exponer métricas de solicitudes y tiempos de respuesta, complementando los análisis retrospectivos de monitorización del modelo.
+Como ampliación del proyecto, se desarrolló una API REST con FastAPI
+para realizar predicciones sobre nuevas transacciones. La aplicación fue
+contenerizada mediante Docker y desplegada en Render, donde se verificó
+su disponibilidad y funcionamiento.
 
-En conjunto, el proyecto integra componentes de Machine Learning Engineering que abarcan el desarrollo, evaluación, trazabilidad, puesta en producción y observabilidad inicial de una solución de detección de fraude.
+Finalmente, se incorporó instrumentación con Prometheus Client para
+exponer métricas relacionadas con las solicitudes y los tiempos de
+respuesta de la API, estableciendo una base para futuras mejoras de
+observabilidad y monitorización.
 
----
+En conjunto, el proyecto integra el desarrollo de modelos predictivos
+con componentes de ingeniería de software y despliegue, avanzando desde
+un flujo experimental de Machine Learning hacia una solución de
+inferencia accesible mediante una API.
 
-**Autor:** Dilan Suárez Agüero
+------------------------------------------------------------------------
 
-**Repositorio:** https://github.com/DilanSA/fraud-detection-mlops
+**Repositorio:** [GitHub -
+fraud-detection-mlops](https://github.com/DilanSA/fraud-detection-mlops)
 
-**API desplegada:** https://fraud-detection-mlops-d5e2.onrender.com
+**API desplegada:** [Fraud Detection
+API](https://fraud-detection-mlops-d5e2.onrender.com)
+
+**Documentación de la API:** [Swagger
+UI](https://fraud-detection-mlops-d5e2.onrender.com/docs)
+
+**Métricas de la API:** [Prometheus
+Metrics](https://fraud-detection-mlops-d5e2.onrender.com/metrics)
