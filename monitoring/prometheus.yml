@@ -1,0 +1,11 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: "fraud-detection-api"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets:
+          - "fraud-detection-mlops-d5e2.onrender.com"
+    scheme: https
