@@ -1,0 +1,20 @@
+groups:
+  - name: fraud-detection-api
+    rules:
+      - alert: FraudDetectionAPIDown
+        expr: up{job="fraud-detection-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Fraud Detection API no disponible"
+          description: "Prometheus no puede consultar las métricas de la API durante más de un minuto."
+
+      - alert: HighAPIRequestLatency
+        expr: histogram_quantile(0.95, sum(rate(api_request_latency_seconds_bucket[5m])) by (le)) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latencia elevada en la API"
+          description: "El percentil 95 del tiempo de respuesta supera un segundo."
