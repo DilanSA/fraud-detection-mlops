@@ -5,10 +5,6 @@ COPY alerts.yml /etc/prometheus/alerts.yml
 
 EXPOSE 10000
 
-ENTRYPOINT ["/bin/prometheus"]
+ENTRYPOINT ["/bin/sh", "-c"]
 
-CMD [
-  "--config.file=/etc/prometheus/prometheus.yml",
-  "--storage.tsdb.path=/prometheus",
-  "--web.listen-address=0.0.0.0:10000"
-]
+CMD ["/bin/prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus --web.listen-address=0.0.0.0:${PORT:-10000}"]
