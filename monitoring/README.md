@@ -1,22 +1,24 @@
 # Monitorización de la aplicación
 
-Esta carpeta contiene la configuración y documentación de la monitorización del sistema de detección de fraude.
+Esta carpeta contiene los archivos de configuración para implementar la monitorización de la API de detección de fraude.
 
 ## Componentes
 
-### API FastAPI
-Expone métricas de rendimiento y solicitudes mediante el endpoint `/metrics`.
+- **FastAPI:** expone métricas mediante el endpoint `/metrics`.
+- **Prometheus:** configuración para recopilar métricas de la API.
+- **Alertas:** reglas para detectar indisponibilidad y latencia elevada.
+- **Grafana:** definición de un dashboard para visualizar las métricas.
 
-### Prometheus
-La API expone métricas compatibles con Prometheus. Actualmente no se ha desplegado un servidor Prometheus para realizar la recopilación periódica.
+## Archivos
 
-### Grafana
-Se contempla como herramienta para visualizar las métricas recopiladas por Prometheus. Su integración está pendiente.
+- `prometheus.yml`: configuración de recopilación de métricas.
+- `alerts.yml`: reglas de alertas.
+- `grafana-dashboard.json`: definición del dashboard de monitorización.
 
 ## Métricas disponibles
 
-- `api_requests_total`: número total de solicitudes recibidas por la API.
-- `api_request_latency_seconds`: distribución del tiempo de respuesta de las solicitudes.
+- `api_requests_total`: número de solicitudes recibidas.
+- `api_request_latency_seconds`: distribución de los tiempos de respuesta.
 
 ## Estado de implementación
 
@@ -24,5 +26,8 @@ Se contempla como herramienta para visualizar las métricas recopiladas por Prom
 |---|---|
 | Instrumentación FastAPI | Implementado |
 | Endpoint `/metrics` | Implementado |
-| Servidor Prometheus | Pendiente |
-| Dashboards Grafana | Pendiente |
+| Configuración Prometheus | Preparada |
+| Reglas de alertas | Preparadas |
+| Dashboard Grafana | Definido |
+| Servidor Prometheus | Pendiente de despliegue |
+| Servicio Grafana | Pendiente de despliegue |
