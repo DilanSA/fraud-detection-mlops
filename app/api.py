@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 import joblib
@@ -8,6 +7,9 @@ from fastapi import FastAPI
 from pydantic import BaseModel, Field
 from typing import Literal
 
+import time
+from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
+from fastapi import Response
 
 # Rutas de los modelos
 BASE_DIR = Path(__file__).resolve().parents[1]
@@ -25,6 +27,38 @@ app = FastAPI(
     version="1.0.0"
 )
 
+# Métricas Prometheus
+REQUEST_COUNT = Counter(
+    "api_requests_total",
+    "Total de solicitudes recibidas por la API",
+    ["method", "endpoint", "status"]
+)
+
+REQUEST_LATENCY = Histogram(
+    "api_request_latency_seconds",
+    "Tiempo de respuesta de la API",
+    ["endpoint"]
+)
+
+# Middleware para registrar métricas
+@app.middleware("http")
+async def monitor_requests(request, call_next):
+    start_time = time.time()
+
+    response = await call_next(request)
+
+    duration = time.time() - start_time
+    endpoint = request.url.path
+
+    REQUEST_COUNT.labels(
+        method=request.method,
+        endpoint=endpoint,
+        status=response.status_code
+    ).inc()
+
+    REQUEST_LATENCY.labels(endpoint=endpoint).observe(duration)
+    
+    return response
 
 # Esquema de entrada
 class Transaction(BaseModel):
@@ -70,3 +104,10 @@ def predict(transaction: Transaction):
         ),
         "fraud_probability": round(probability, 6)
     }
+
+@app.get("/metrics")
+def metrics():
+    return Response(
+        content=generate_latest(),
+        media_type=CONTENT_TYPE_LATEST
+    )
